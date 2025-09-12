@@ -10,4 +10,5 @@ REDIS_HOST = os.getenv("REDIS_HOST")
 REDIS_PORT = int(os.getenv("REDIS_PORT", 6379))
 REDIS_DB = int(os.getenv("REDIS_DB", 0))
 
+EXPIRES_IN = int(os.getenv("EXPIRES_IN"))
 PARSE_MODE = os.getenv("PARSE_MODE", "HTML")

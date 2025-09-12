@@ -1,28 +1,27 @@
-﻿import time
-import redis
-from aiogram.fsm.context import FSMContext
+﻿import redis
 
 from config import REDIS_HOST, REDIS_PORT, REDIS_DB
 from services.api import refresh_access_token
 
-r = redis.Redis(host=REDIS_HOST, port=REDIS_PORT, db=REDIS_DB)
+r_access = redis.Redis(host=REDIS_HOST, port=REDIS_PORT, db=1)
+r_refresh = redis.Redis(host=REDIS_HOST, port=REDIS_PORT, db=REDIS_DB)
 
-async def get_access_token(state: FSMContext, user_id: int):
-    data = await state.get_data()
-    access_token = data.get("access_token")
-    expires_at = data.get("access_expires_at", 0)
+async def get_access_token(user_id: int):
+    access_key = f"user:{user_id}:access"
+    access = r_access.get(access_key)
 
-    now = time.time()
-    if access_token and expires_at - 30 > now:
-        return access_token
+    if access:
+        return access.decode()
     
-    refresh_token = r.get(f"user:{user_id}:refresh")
-    if not refresh_token:
+    refresh_key = f"user:{user_id}:refresh"
+    refresh = r_refresh.get(refresh_key)
+    if not refresh:
         return None
-    
-    new_access, expires_in = await refresh_access_token(refresh_token.decode())
-    await state.update_data(
-        access_token=new_access,
-        access_expires_at=now + expires_in
-    )
+
+    new_access, expires_in = await refresh_access_token(refresh.decode())
+    await r_access.setex(access_key, expires_in, new_access)
     return new_access
+
+def save_access_token(user_id: int, access_token: str, expires_in: int):
+    key = f"user:{user_id}:access"
+    r_access.setex(key, expires_in, access_token)

@@ -4,9 +4,11 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from email_validator import validate_email, EmailNotValidError
 
+from config import EXPIRES_IN
 from keyboards.default import main_menu
 from services.api import login
 from states.register import PARSE_MODE
+from storage.token import save_access_token
 from utils.messages import delete_sensitive_msg, answer_and_delete, edit_step
 
 router = Router()
@@ -51,7 +53,7 @@ async def process_login_password(message: types.Message, state: FSMContext):
             password=password
         )
         access_token = result.get("accessToken")
-        await state.update_data(access_token=access_token)
+        save_access_token(user_id=message.from_user.id, access_token=access_token, expires_in=EXPIRES_IN)
 
         await edit_step(message, state, "Вход успешен! Вы в системе.", msg_id_key="login_msg_id")
         await message.answer("Главное меню:", reply_markup=main_menu)

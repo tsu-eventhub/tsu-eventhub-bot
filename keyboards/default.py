@@ -1,11 +1,12 @@
-﻿from aiogram import Router
-from aiogram.types import ReplyKeyboardMarkup, KeyboardButton
+﻿from aiogram import Router, types
 
 router = Router()
 
-main_menu = ReplyKeyboardMarkup(
-    keyboard=[
-        [KeyboardButton(text="📅 События"), KeyboardButton(text="👤 Профиль")]
-    ],
-    resize_keyboard=True
+main_menu = types.InlineKeyboardMarkup(
+    inline_keyboard=[
+        [
+            types.InlineKeyboardButton(text="📅 События", callback_data="menu_events"),
+            types.InlineKeyboardButton(text="👤 Профиль", callback_data="menu_profile")
+        ]
+    ]
 )
