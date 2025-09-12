@@ -68,9 +68,9 @@ def login(email: str, password: str):
     else:
         handle_api_error(response)
 
-def get_companies():
-    logger.info("Sending request to get companies")
-    response = requests.get(f"{API_URL}/companies")
+def get_companies(page: int = 0, size: int = 10):
+    logger.info("Sending request to get companies: page=%s size=%s", page, size)
+    response = requests.get(f"{API_URL}/companies", params={"page": page, "size": size})
     logger.info("Get companies response status: %s | body: %s", response.status_code, response.text)
 
     if response.status_code == 200:

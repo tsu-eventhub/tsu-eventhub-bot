@@ -169,22 +169,43 @@ async def process_telegram_buttons(callback: types.CallbackQuery, state: FSMCont
     await proceed_after_telegram(callback.message, state)
     await callback.answer()
 
+async def show_companies(message: types.Message, state: FSMContext, page: int = 0, size: int = 5):
+    data = get_companies(page=page, size=size)
+    companies = data["content"]
+
+    if not companies:
+        await edit_step(message, state, "Список компаний пуст. Свяжитесь с деканатом.")
+        await state.clear()
+        return
+
+    buttons = [
+        [InlineKeyboardButton(text=c["name"], callback_data=f"company_{c['id']}")]
+        for c in companies
+    ]
+
+    nav_buttons = []
+    if not data["first"]:
+        nav_buttons.append(InlineKeyboardButton(text="⬅️ Назад", callback_data=f"page_{page-1}"))
+    if not data["last"]:
+        nav_buttons.append(InlineKeyboardButton(text="Вперёд ➡️", callback_data=f"page_{page+1}"))
+    if nav_buttons:
+        buttons.append(nav_buttons)
+
+    keyboard = InlineKeyboardMarkup(inline_keyboard=buttons)
+    await edit_step(message, state, "Выберите <b>компанию</b>", keyboard)
+    await state.update_data(current_page=page)
+
+@router.callback_query(lambda c: c.data.startswith("page_"), StateFilter(RegisterState.company_id))
+async def paginate_companies(callback: types.CallbackQuery, state: FSMContext):
+    page = int(callback.data.split("_", 1)[1])
+    await show_companies(callback.message, state, page=page, size=5)
+    await callback.answer()
+
 async def proceed_after_telegram(message: types.Message, state: FSMContext):
     data = await state.get_data()
 
     if data["role"] == "MANAGER":
-        companies = get_companies()
-        if not companies:
-            await edit_step(message, state, "Список компаний пуст. Свяжитесь с деканатом.")
-            await state.clear()
-            return
-
-        buttons = [
-            [InlineKeyboardButton(text=c["name"], callback_data=f"company_{c['id']}")]
-            for c in companies
-        ]
-        keyboard = InlineKeyboardMarkup(inline_keyboard=buttons)
-        await edit_step(message, state, "Выберите <b>компанию</b>", keyboard)
+        await show_companies(message, state, page=0, size=5)
         await state.set_state(RegisterState.company_id)
     else:
         try:
@@ -196,10 +217,9 @@ async def proceed_after_telegram(message: types.Message, state: FSMContext):
                 telegram_username=data.get("telegram_username"),
                 company_id=None
             )
-
             access_token = result.get("accessToken")
             await state.update_data(access_token=access_token)
-            
+
             await edit_step(message, state, "Регистрация успешна! Вы вошли в систему.")
             await message.answer("Главное меню:", reply_markup=main_menu)
         except ValueError as e:
