@@ -1,4 +1,6 @@
-﻿import requests
+﻿from typing import Any
+
+import requests
 import logging
 from config import API_URL
 
@@ -77,5 +79,22 @@ def get_companies():
         except requests.JSONDecodeError:
             logger.error("Failed to decode JSON response")
             raise ValueError("Не удалось получить список компаний")
+    else:
+        handle_api_error(response)
+
+def refresh_access_token(refresh_token: str) -> Any | None:
+    payload = {"refreshToken": refresh_token}
+    logger.info("Sending refresh token request: %s", {"refreshToken": "***"})
+    response = requests.post(f"{API_URL}/auth/refresh", json=payload)
+    logger.info("Refresh token response status: %s | body: %s", response.status_code, response.text)
+
+    if response.status_code == 200:
+        data = response.json()
+        access_token = data.get("accessToken")
+        if not access_token:
+            logger.error("No accessToken returned in refresh response")
+            raise ValueError("Не удалось получить accessToken при обновлении")
+        logger.info("Access token refreshed successfully")
+        return access_token
     else:
         handle_api_error(response)

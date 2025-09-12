@@ -188,7 +188,7 @@ async def proceed_after_telegram(message: types.Message, state: FSMContext):
         await state.set_state(RegisterState.company_id)
     else:
         try:
-            register(
+            result = register(
                 name=data["name"],
                 email=data["email"],
                 password=data["password"],
@@ -196,6 +196,10 @@ async def proceed_after_telegram(message: types.Message, state: FSMContext):
                 telegram_username=data.get("telegram_username"),
                 company_id=None
             )
+
+            access_token = result.get("accessToken")
+            await state.update_data(access_token=access_token)
+            
             await edit_step(message, state, "Регистрация успешна! Вы вошли в систему.")
             await message.answer("Главное меню:", reply_markup=main_menu)
         except ValueError as e:
@@ -208,7 +212,7 @@ async def choose_company(callback: types.CallbackQuery, state: FSMContext):
     data = await state.get_data()
 
     try:
-        register(
+        result = register(
             name=data["name"],
             email=data["email"],
             password=data["password"],
@@ -216,6 +220,10 @@ async def choose_company(callback: types.CallbackQuery, state: FSMContext):
             telegram_username=data.get("telegram_username"),
             company_id=company_id
         )
+
+        access_token = result.get("accessToken")
+        await state.update_data(access_token=access_token)
+        
         await edit_step(callback.message, state, "Регистрация успешна! Вы вошли в систему.")
         await callback.message.answer("Главное меню:", reply_markup=main_menu)
     except ValueError as e:

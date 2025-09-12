@@ -2,7 +2,7 @@
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 
-from handlers import auth
+from states import auth
 
 router = Router()
 

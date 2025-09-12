@@ -3,7 +3,8 @@ from aiogram import Bot, Dispatcher
 from aiogram.types import BotCommand
 from aiogram.fsm.storage.memory import MemoryStorage
 from config import BOT_TOKEN
-from handlers import auth, start
+from handlers import start
+from states import auth
 
 
 async def main():
