@@ -10,7 +10,7 @@ from email_validator import validate_email, EmailNotValidError
 from config import PARSE_MODE
 from keyboards.default import main_menu
 from services.api import register, get_companies
-from storage.token import save_access_token
+from storage.token import save_tokens
 from utils.messages import delete_sensitive_msg, answer_and_delete, edit_step
 
 router = Router()
@@ -186,11 +186,15 @@ async def proceed_after_telegram(message: types.Message, state: FSMContext):
                 telegram_username=data.get("telegram_username"),
                 company_id=None
             )
-            access_token = result.get("accessToken")
-            save_access_token(user_id=message.from_user.id, access_token=access_token, expires_in=EXPIRES_IN)
+
+            await save_tokens(
+                user_id=message.from_user.id,
+                access_token=result.get("accessToken"),
+                refresh_token=result.get("refreshToken")
+            )
 
             await edit_step(message, state, "Регистрация успешна! Вы вошли в систему.")
-            await message.answer("Главное меню:", reply_markup=main_menu)
+            await message.answer("Главное меню", reply_markup=main_menu)
         except ValueError as e:
             await answer_and_delete(message, f"🚫 {e}")
         await state.clear()
@@ -210,11 +214,14 @@ async def choose_company(callback: types.CallbackQuery, state: FSMContext):
             company_id=company_id
         )
 
-        access_token = result.get("accessToken")
-        save_access_token(user_id=callback.from_user.id, access_token=access_token, expires_in=EXPIRES_IN)
+        await save_tokens(
+            user_id=callback.from_user.id,
+            access_token=result.get("accessToken"),
+            refresh_token=result.get("refreshToken")
+        )
         
         await edit_step(callback.message, state, "Регистрация успешна! Вы вошли в систему.")
-        await callback.message.answer("Главное меню:", reply_markup=main_menu)
+        await callback.message.answer("Главное меню", reply_markup=main_menu)
     except ValueError as e:
         await answer_and_delete(callback.message, f"🚫 {e}")
 

@@ -1,27 +1,34 @@
-﻿import redis
-
-from config import REDIS_HOST, REDIS_PORT, REDIS_DB
+﻿import redis.asyncio as redis
+from config import REDIS_HOST, REDIS_PORT, ACCESS_EXPIRES_IN, REFRESH_EXPIRES_IN
 from services.api import refresh_access_token
 
 r_access = redis.Redis(host=REDIS_HOST, port=REDIS_PORT, db=1)
-r_refresh = redis.Redis(host=REDIS_HOST, port=REDIS_PORT, db=REDIS_DB)
+r_refresh = redis.Redis(host=REDIS_HOST, port=REDIS_PORT, db=2)
 
-async def get_access_token(user_id: int):
+async def get_access_token(user_id: int) -> str | None:
     access_key = f"user:{user_id}:access"
-    access = r_access.get(access_key)
-
+    access = await r_access.get(access_key)
     if access:
         return access.decode()
-    
+
     refresh_key = f"user:{user_id}:refresh"
-    refresh = r_refresh.get(refresh_key)
+    refresh = await r_refresh.get(refresh_key)
     if not refresh:
         return None
 
-    new_access, expires_in = await refresh_access_token(refresh.decode())
-    await r_access.setex(access_key, expires_in, new_access)
+    new_access, new_refresh = await refresh_access_token(refresh.decode())
+    await r_access.setex(access_key, ACCESS_EXPIRES_IN, new_access)
+    await r_refresh.setex(refresh_key, REFRESH_EXPIRES_IN, new_refresh)
     return new_access
 
-def save_access_token(user_id: int, access_token: str, expires_in: int):
-    key = f"user:{user_id}:access"
-    r_access.setex(key, expires_in, access_token)
+async def save_tokens(user_id: int, access_token: str, refresh_token: str):
+    access_key = f"user:{user_id}:access"
+    refresh_key = f"user:{user_id}:refresh"
+    await r_access.setex(access_key, ACCESS_EXPIRES_IN, access_token)
+    await r_refresh.setex(refresh_key, REFRESH_EXPIRES_IN, refresh_token)
+
+async def delete_tokens(user_id: int):
+    access_key = f"user:{user_id}:access"
+    refresh_key = f"user:{user_id}:refresh"
+    await r_access.delete(access_key)
+    await r_refresh.delete(refresh_key)

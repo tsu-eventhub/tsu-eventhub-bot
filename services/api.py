@@ -1,7 +1,8 @@
-﻿from typing import Any
+﻿import logging
 
+import aiohttp
 import requests
-import logging
+
 from config import API_URL
 
 logging.basicConfig(
@@ -82,19 +83,44 @@ def get_companies(page: int = 0, size: int = 10):
     else:
         handle_api_error(response)
 
-def refresh_access_token(refresh_token: str) -> Any | None:
+
+async def refresh_access_token(refresh_token: str):
     payload = {"refreshToken": refresh_token}
     logger.info("Sending refresh token request: %s", {"refreshToken": "***"})
-    response = requests.post(f"{API_URL}/auth/refresh", json=payload)
-    logger.info("Refresh token response status: %s | body: %s", response.status_code, response.text)
+    async with aiohttp.ClientSession() as session:
+        async with session.post(f"{API_URL}/auth/refresh", json=payload) as response:
+            try:
+                data = await response.json()
+            except Exception:
+                text = await response.text()
+                logger.error("Failed to parse JSON: %s", text)
+                raise ValueError(f"Ошибка при обновлении токена: {text}")
+
+            if response.status != 200:
+                message = data.get("message", str(data))
+                logger.error("API error: %s | Status code: %s", message, response.status)
+                raise ValueError(f"Ошибка при обновлении токена: {message}")
+
+            access_token = data.get("accessToken")
+            refresh_token = data.get("refreshToken")
+            if not access_token:
+                logger.error("No accessToken returned in refresh response")
+                raise ValueError("Не удалось получить accessToken при обновлении")
+
+            logger.info("Access token refreshed successfully")
+            return access_token, refresh_token
+
+def get_profile(access_token: str):
+    headers = {"Authorization": f"Bearer {access_token}"}
+    logger.info("Requesting user profile")
+    response = requests.get(f"{API_URL}/profile", headers=headers)
+    logger.info("Profile response status: %s | body: %s", response.status_code, response.text)
 
     if response.status_code == 200:
-        data = response.json()
-        access_token = data.get("accessToken")
-        if not access_token:
-            logger.error("No accessToken returned in refresh response")
-            raise ValueError("Не удалось получить accessToken при обновлении")
-        logger.info("Access token refreshed successfully")
-        return access_token
+        try:
+            return response.json()
+        except requests.JSONDecodeError:
+            logger.error("Failed to decode JSON response")
+            raise ValueError("Не удалось получить профиль пользователя")
     else:
         handle_api_error(response)
