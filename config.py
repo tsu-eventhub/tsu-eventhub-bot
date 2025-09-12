@@ -1,0 +1,13 @@
+﻿import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+API_URL = os.getenv("API_URL")
+BOT_TOKEN = os.getenv("BOT_TOKEN")
+
+REDIS_HOST = os.getenv("REDIS_HOST")
+REDIS_PORT = int(os.getenv("REDIS_PORT", 6379))
+REDIS_DB = int(os.getenv("REDIS_DB", 0))
+
+PARSE_MODE = os.getenv("PARSE_MODE", "HTML")
