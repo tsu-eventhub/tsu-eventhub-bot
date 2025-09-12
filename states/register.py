@@ -1,15 +1,16 @@
 ﻿import re
-import asyncio
+
 from aiogram import types, Router
-from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command, StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 from email_validator import validate_email, EmailNotValidError
 
+from config import PARSE_MODE
 from keyboards.default import main_menu
 from services.api import register, get_companies
+from utils.messages import delete_sensitive_msg, answer_and_delete, edit_step
 
 router = Router()
 
@@ -27,39 +28,6 @@ ROLE_MAP = {
     "MANAGER": "Менеджер",
     "DEAN": "Декан"
 }
-PARSE_MODE = "HTML"
-
-async def delete_sensitive_msg(message: types.Message):
-    try:
-        await message.delete()
-    except TelegramBadRequest:
-        pass
-
-async def answer_and_delete(message: types.Message, text: str, delay: int = 5):
-    msg = await message.answer(text, parse_mode=PARSE_MODE)
-    await asyncio.sleep(delay)
-    try:
-        await msg.delete()
-    except TelegramBadRequest:
-        pass
-
-async def edit_step(message: types.Message, state: FSMContext, text: str, keyboard: InlineKeyboardMarkup=None):
-    data = await state.get_data()
-    msg_id = data.get("register_msg_id")
-
-    if not msg_id:
-        msg = await message.answer(text, reply_markup=keyboard, parse_mode=PARSE_MODE)
-        await state.update_data(register_msg_id=msg.message_id)
-    else:
-        await message.bot.edit_message_text(
-            text,
-            chat_id=message.chat.id,
-            message_id=msg_id,
-            reply_markup=keyboard,
-            parse_mode=PARSE_MODE
-        )
-
-
 
 @router.message(Command("register"))
 async def cmd_register(message: types.Message, state: FSMContext):

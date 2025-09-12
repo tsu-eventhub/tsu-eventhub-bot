@@ -4,7 +4,7 @@ from aiogram.types import BotCommand
 from aiogram.fsm.storage.memory import MemoryStorage
 from config import BOT_TOKEN
 from handlers import start
-from states import auth
+from states import register, login
 
 
 async def main():
@@ -12,7 +12,8 @@ async def main():
     storage = MemoryStorage()
     dp = Dispatcher(storage=storage)
     dp.include_router(start.router)
-    dp.include_router(auth.router)
+    dp.include_router(register.router)
+    dp.include_router(login.router)
 
     await bot.set_my_commands([
         BotCommand(command="start", description="Начать")

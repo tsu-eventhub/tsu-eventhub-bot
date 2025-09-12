@@ -2,7 +2,7 @@
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 
-from states import auth
+from states import register, login
 
 router = Router()
 
@@ -25,5 +25,11 @@ async def cmd_start(message: types.Message):
 @router.callback_query(lambda c: c.data == "start_register")
 async def start_register_callback(callback: types.CallbackQuery, state: FSMContext):
     await callback.message.delete()
-    await auth.cmd_register(callback.message, state)
+    await register.cmd_register(callback.message, state)
+    await callback.answer()
+
+@router.callback_query(lambda c: c.data == "start_login")
+async def start_login_callback(callback: types.CallbackQuery, state: FSMContext):
+    await callback.message.delete()
+    await login.cmd_login(callback.message, state)
     await callback.answer()
